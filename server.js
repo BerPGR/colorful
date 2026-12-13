@@ -13,7 +13,7 @@ const MESSAGE_WINDOW_MS = 10_000
 const rooms = new Map()
 const sockets = new Map()
 const socketRooms = new Map()
-const distDir = fileURLToPath(new URL('./dist/', import.meta.url))
+const distDir = resolve(fileURLToPath(new URL('./dist/', import.meta.url)))
 const contentTypes = {
   '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8',
   '.ico': 'image/x-icon', '.js': 'text/javascript; charset=utf-8',
@@ -103,7 +103,8 @@ const wss = new WebSocketServer({
   verifyClient: ({ req }) => originIsAllowed(req) && wss.clients.size < MAX_CONNECTIONS,
 })
 
-const code = () => randomBytes(4).toString('hex').toUpperCase()
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const code = () => Array.from(randomBytes(8), (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join('')
 const send = (ws, type, payload = {}) => {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, ...payload }))
 }
@@ -115,14 +116,12 @@ const safeRoom = (room, viewerId) => ({
   rounds: room.rounds,
   round: room.round,
   stage: room.stage,
-  stageOrder: room.stageOrder,
   deadline: room.deadline,
   players: room.players.map(({ id, name, ready, score }) => ({ id, name, ready, score })),
-  currentChooserId: room.stageOrder?.[room.stageIndex] || null,
+  currentChooserId: room.currentChooserId || null,
   chooserColor: room.phase === 'guess' || room.phase === 'reveal' ? room.currentColor : null,
   ownGuess: room.guesses?.[viewerId] || null,
   guesses: room.phase === 'reveal' ? room.players.map((p) => ({ id: p.id, name: p.name, color: room.guesses?.[p.id] ?? null, points: room.lastPoints?.[p.id] ?? null })) : [],
-  history: room.history,
 })
 
 function publish(room) {
@@ -150,6 +149,45 @@ function startGuessing(room) {
   room.phase = 'guess'
   room.guesses = {}
   schedule(room, 45_000, () => reveal(room))
+}
+
+function removePlayer(room, id) {
+  const index = room.players.findIndex((player) => player.id === id)
+  if (index === -1) return
+  const player = room.players[index]
+  const wasHost = player.id === room.hostId
+  const wasChooser = player.id === room.currentChooserId
+  const orderIndex = room.stageOrder.indexOf(id)
+  room.players.splice(index, 1)
+  socketRooms.delete(id)
+
+  if (room.players.length === 0 || wasHost) {
+    closeRoom(room, wasHost ? 'O organizador desconectou e a sala foi encerrada.' : undefined)
+    return
+  }
+
+  if (orderIndex !== -1) {
+    room.stageOrder.splice(orderIndex, 1)
+    if (orderIndex < room.stageIndex || wasChooser) room.stageIndex -= 1
+  }
+
+  if (room.phase === 'choose' && wasChooser) {
+    room.currentColor = '#808080'
+    startGuessing(room)
+    return
+  }
+  if (room.phase === 'guess' && wasChooser) {
+    reveal(room)
+    return
+  }
+  if (room.phase === 'guess') {
+    const eligible = room.players.filter((remaining) => remaining.id !== room.currentChooserId)
+    if (eligible.every((remaining) => room.guesses[remaining.id])) {
+      reveal(room)
+      return
+    }
+  }
+  publish(room)
 }
 
 function hexToLab(hex) {
@@ -316,18 +354,7 @@ wss.on('connection', (ws) => {
       if (eligible.every((p) => room.guesses[p.id])) reveal(room)
     }
     if (msg.type === 'leave') {
-      room.players = room.players.filter((p) => p.id !== id)
-      socketRooms.delete(id)
-      if (room.players.length === 0) closeRoom(room)
-      else if (player.id === room.hostId) closeRoom(room, 'O organizador saiu e a sala foi encerrada.')
-      else if (room.phase !== 'lobby') {
-        if (player.id === room.currentChooserId) {
-          if (room.phase === 'choose') { room.currentColor = '#808080'; startGuessing(room) }
-          else reveal(room)
-        }
-        else if (room.phase === 'guess' && room.players.filter((p) => p.id !== room.currentChooserId).every((p) => room.guesses[p.id])) reveal(room)
-        else publish(room)
-      } else publish(room)
+      removePlayer(room, id)
     }
   })
   ws.on('close', () => {
@@ -335,21 +362,7 @@ wss.on('connection', (ws) => {
     const roomCode = socketRooms.get(id)
     socketRooms.delete(id)
     const room = roomCode ? rooms.get(roomCode) : null
-    if (room) {
-      const index = room.players.findIndex((p) => p.id === id)
-      if (index === -1) return
-      const wasHost = room.hostId === id
-      room.players.splice(index, 1)
-      if (!room.players.length || wasHost) closeRoom(room, wasHost ? 'O organizador desconectou e a sala foi encerrada.' : undefined)
-      else if (room.phase !== 'lobby') {
-        if (id === room.currentChooserId) {
-          if (room.phase === 'choose') { room.currentColor = '#808080'; startGuessing(room) }
-          else reveal(room)
-        }
-        else if (room.phase === 'guess' && room.players.filter((p) => p.id !== room.currentChooserId).every((p) => room.guesses[p.id])) reveal(room)
-        else publish(room)
-      } else publish(room)
-    }
+    if (room) removePlayer(room, id)
   })
 })
 
@@ -361,3 +374,16 @@ const heartbeat = setInterval(() => {
 heartbeat.unref()
 
 server.listen(PORT, '0.0.0.0', () => console.log(`Colorful server listening on port ${PORT}`))
+
+process.on('SIGTERM', () => {
+  clearInterval(heartbeat)
+  for (const room of rooms.values()) clearTimeout(room.timer)
+  rooms.clear()
+  for (const socket of wss.clients) {
+    send(socket, 'closed', { message: 'A sala temporária foi encerrada para atualizar o servidor.' })
+    socket.close(1012, 'Server restarting')
+  }
+  server.close(() => process.exit(0))
+  const shutdownTimeout = setTimeout(() => process.exit(1), 25_000)
+  shutdownTimeout.unref()
+})

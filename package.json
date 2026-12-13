@@ -5,15 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "server": "node server.js",
-    "start": "node server.js",
+    "server": "node --env-file-if-exists=.env server.js",
+    "start": "node --env-file-if-exists=.env server.js",
     "build": "vite build"
   },
-  "dependencies": {
-    "@vitejs/plugin-vue": "latest",
-    "vite": "latest",
-    "vue": "latest",
-    "ws": "latest"
+  "engines": {
+    "node": ">=24.0.0"
   },
-  "devDependencies": {}
+  "dependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "vite": "8.4.2",
+    "vue": "3.5.47",
+    "ws": "8.23.2"
+  }
 }

@@ -3,7 +3,8 @@ services:
     name: colorful
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run start
     healthCheckPath: /healthz
     envVars:

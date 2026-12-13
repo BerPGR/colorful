@@ -325,3 +325,86 @@ h1 {
   .score-player { width: 100%; }
   .footer { height: 55px; font-size: 9px; }
 }
+
+/* Tablet and narrow-phone refinements */
+@media (max-width: 1024px) {
+  .shell { width: min(100% - 56px, 920px); }
+  .landing { grid-template-columns: minmax(0,1fr) minmax(350px,410px); gap: 48px; }
+  .lobby-layout { gap: 48px; }
+  .round-screen { max-width: 900px; }
+  .round-layout { grid-template-columns: minmax(0,1fr) 250px; gap: 14px; }
+  .play-card { padding-inline: 20px; }
+  .guess-columns { gap: 14px; }
+  .guess-column .picker-label { gap: 5px; font-size: 12px; }
+}
+
+@media (max-width: 900px) {
+  .shell { width: calc(100% - 48px); }
+  .landing { grid-template-columns: 1fr; justify-items: start; gap: 30px; padding: 48px 0 92px; }
+  .intro { width: 100%; }
+  .entry-card { justify-self: center; }
+  .landing-note { bottom: 30px; }
+  .lobby-layout { max-width: 680px; }
+  .round-layout { grid-template-columns: minmax(0,1fr); }
+  .score-card { order: 2; }
+  .score-player { display: inline-flex; width: 50%; padding-right: 10px; }
+  .score-foot { border-top: 1px solid #eeebe3; }
+  .guess-columns { max-width: 740px; }
+}
+
+@media (max-width: 650px) {
+  .shell { width: calc(100% - 32px); }
+  .topbar { height: 68px; }
+  .brand { font-size: 21px; }
+  .landing { padding: 37px 0 88px; }
+  .intro h1 { font-size: clamp(43px, 9vw, 54px); }
+  .feature-row { gap: 9px 16px; }
+  .entry-card { padding: 25px 22px; }
+  .game-wrap { padding-top: 18px; }
+  .game-topline { margin-bottom: 24px; }
+  .lobby-main h1,.result-screen h1 { font-size: clamp(42px, 9vw, 50px); }
+  .lobby-code { width: 100%; flex-wrap: wrap; gap: 8px 12px; }
+  .lobby-code small { flex-basis: 100%; }
+  .settings-card,.ready-card { padding: 21px; }
+  .round-heading { align-items: flex-start; gap: 12px; }
+  .round-heading h2 { font-size: clamp(22px, 5.3vw, 28px); }
+  .round-heading .eyebrow { flex-wrap: wrap; row-gap: 5px; }
+  .stage-counter { flex: none; padding-top: 20px; }
+  .stage-counter strong { font-size: 22px; }
+  .stage-counter span { font-size: 8px; }
+  .guess-columns { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .target-swatch-large,.guess-column .selector-swatch { height: clamp(170px, 53vw, 230px); }
+  .selector-swatch { height: clamp(190px, 58vw, 230px); }
+  .guess-column .selector-description { min-height: 0; }
+  .waiting-panel { min-height: 270px; }
+  .footer { gap: 10px; }
+}
+
+@media (max-width: 390px) {
+  .shell { width: calc(100% - 24px); }
+  .connection { font-size: 9px; gap: 6px; }
+  .intro h1 { font-size: 42px; }
+  .intro .lead br { display: none; }
+  .entry-card { padding: 22px 17px; }
+  .join-row { gap: 7px; }
+  .join-button { width: 102px; padding-inline: 11px; }
+  .players-heading { font-size: 9px; }
+  .player-row { gap: 9px; }
+  .player-meta strong { font-size: 14px; }
+  .host-pill,.ready-pill { font-size: 9px; }
+  .round-heading { gap: 7px; }
+  .round-heading .eyebrow { font-size: 9px; }
+  .round-heading h2 { max-width: 210px; }
+  .stage-counter { gap: 4px; }
+  .stage-counter span { max-width: 49px; line-height: 1.4; }
+  .play-card { padding-inline: 12px; }
+  .picker-label { gap: 5px; font-size: 12px; }
+  .hex-value { font-size: 11px; }
+  .score-row { gap: 10px; }
+  .score-row strong { font-size: 14px; }
+  .footer { font-size: 8px; letter-spacing: .03em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
