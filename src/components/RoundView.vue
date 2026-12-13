@@ -26,8 +26,8 @@ const emit = defineEmits(['submit-color', 'update:chosenColor', 'update:guessCol
         </div>
         <div v-else-if="room.phase === 'choose'" class="waiting-panel"><div class="waiting-orb"><span></span></div><strong>{{ chooser?.name }} está pensando numa cor</strong><p>Assim que escolher, você terá 45 segundos para adivinhar.</p></div>
         <div v-else-if="room.phase === 'guess' && !isChooser" class="guess-columns">
-          <div class="target-column"><div class="column-label">COR ESCOLHIDA</div><div class="target-swatch-large" :style="{ backgroundColor: room.chooserColor }"></div><span class="target-hex">{{ room.chooserColor }}</span><small>Chegue o mais perto possível</small></div>
-          <div class="guess-column"><div class="column-label">SEU PALPITE</div><ColorSelector :model-value="guessColor" title="Ajuste a sua cor" description="Use o seletor para aproximar seu palpite da cor ao lado." :button-text="room.ownGuess ? 'Atualizar palpite' : 'Enviar palpite'" :submitted="!!room.ownGuess" @update:model-value="emit('update:guessColor', $event)" @submit="emit('submit-color')" /></div>
+          <div class="target-column"><div class="column-label">COR ESCOLHIDA</div><div class="target-swatch-large" :style="{ backgroundColor: room.chooserColor }"></div><small>Chegue o mais perto possível</small></div>
+          <div class="guess-column"><div class="column-label">SEU PALPITE</div><ColorSelector :model-value="guessColor" title="Ajuste a sua cor" description="Use o seletor para aproximar seu palpite da cor ao lado." :button-text="room.ownGuess ? 'Atualizar palpite' : 'Enviar palpite'" :submitted="!!room.ownGuess" :show-hex="false" @update:model-value="emit('update:guessColor', $event)" @submit="emit('submit-color')" /></div>
         </div>
         <div v-else-if="room.phase === 'guess'" class="chooser-wait"><div class="target-swatch-large" :style="{ backgroundColor: room.chooserColor }"></div><strong>Os outros estão tentando adivinhar</strong><p>Os resultados aparecem assim que todos enviarem.</p></div>
         <div v-else class="reveal-panel">

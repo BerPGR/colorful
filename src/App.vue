@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import GameResults from './components/GameResults.vue'
 import RoomLobby from './components/RoomLobby.vue'
 import RoundView from './components/RoundView.vue'
@@ -14,11 +14,28 @@ const chosenColor = ref('#E86F52')
 const guessColor = ref('#6D8CE8')
 const error = ref('')
 const now = ref(Date.now())
+const preferenceKey = 'colorful-preferences'
+const defaultPreferences = { background: 'cream', sounds: true }
+const isDevelopment = import.meta.env.DEV
+const preferences = ref(readPreferences())
 let ticker
 let heartbeatTimer
 let reconnectTimer
 let closing = false
 let reconnectDelay = 1000
+let audioContext
+
+function readPreferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferenceKey) || '{}')
+    return {
+      background: ['cream', 'sage', 'lavender', 'peach'].includes(saved.background) ? saved.background : defaultPreferences.background,
+      sounds: typeof saved.sounds === 'boolean' ? saved.sounds : defaultPreferences.sounds,
+    }
+  } catch {
+    return { ...defaultPreferences }
+  }
+}
 
 const isHost = computed(() => room.value?.hostId === playerId.value)
 const self = computed(() => room.value?.players.find((p) => p.id === playerId.value))
@@ -30,6 +47,53 @@ const progress = computed(() => {
   return room.value?.deadline ? Math.min(100, Math.max(0, ((room.value.deadline - now.value) / duration) * 100)) : 0
 })
 const sortedPlayers = computed(() => [...(room.value?.players || [])].sort((a, b) => b.score - a.score))
+
+watch(preferences, (value) => {
+  document.documentElement.dataset.background = value.background
+  try { localStorage.setItem(preferenceKey, JSON.stringify(value)) } catch { /* Preferences still work for this visit. */ }
+}, { deep: true })
+
+watch(() => room.value?.phase, (phase, previousPhase) => {
+  if (previousPhase === 'choose' && phase === 'guess') playCue('picked')
+})
+
+watch(countdown, (seconds) => {
+  if (room.value?.phase === 'choose' && seconds > 0 && (seconds <= 10 || seconds % 5 === 0)) playCue('tick')
+})
+
+function unlockAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext
+  if (!AudioContextClass) return
+  audioContext ||= new AudioContextClass()
+  if (audioContext.state === 'suspended') audioContext.resume().catch(() => {})
+}
+
+function playCue(kind) {
+  if (!preferences.value.sounds || !audioContext) return
+  const notes = kind === 'tick' ? [{ frequency: 680, delay: 0, duration: 0.045, volume: 0.018 }] : [
+    { frequency: 523, delay: 0, duration: 0.11, volume: 0.035 },
+    { frequency: 659, delay: 0.1, duration: 0.15, volume: 0.03 },
+  ]
+  const play = () => {
+    const start = audioContext.currentTime
+    for (const note of notes) {
+      const oscillator = audioContext.createOscillator()
+      const gain = audioContext.createGain()
+      const onset = start + note.delay
+      oscillator.type = 'sine'
+      oscillator.frequency.setValueAtTime(note.frequency, onset)
+      gain.gain.setValueAtTime(0.0001, onset)
+      gain.gain.exponentialRampToValueAtTime(note.volume, onset + 0.012)
+      gain.gain.exponentialRampToValueAtTime(0.0001, onset + note.duration)
+      oscillator.connect(gain)
+      gain.connect(audioContext.destination)
+      oscillator.start(onset)
+      oscillator.stop(onset + note.duration + 0.01)
+    }
+  }
+  if (audioContext.state === 'running') play()
+  else audioContext.resume().then(play).catch(() => {})
+}
 
 function connect() {
   if (closing) return
@@ -74,18 +138,43 @@ function copyCode() {
 }
 
 onMounted(() => {
+  document.documentElement.dataset.background = preferences.value.background
+  window.addEventListener('pointerdown', unlockAudio, { once: true })
+  window.addEventListener('keydown', unlockAudio, { once: true })
   connect()
   ticker = setInterval(() => { now.value = Date.now() }, 250)
   heartbeatTimer = setInterval(() => send('heartbeat'), 25_000)
 })
-onBeforeUnmount(() => { closing = true; clearInterval(ticker); clearInterval(heartbeatTimer); clearTimeout(reconnectTimer); socket.value?.close() })
+onBeforeUnmount(() => {
+  closing = true
+  clearInterval(ticker)
+  clearInterval(heartbeatTimer)
+  clearTimeout(reconnectTimer)
+  window.removeEventListener('pointerdown', unlockAudio)
+  window.removeEventListener('keydown', unlockAudio)
+  audioContext?.close()
+  socket.value?.close()
+})
 </script>
 
 <template>
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="#" @click.prevent="room && leave()"><span class="brand-mark"><i></i><i></i><i></i><i></i></span> colorful<span class="brand-period">.</span></a>
-      <div class="connection"><span :class="['connection-dot', connection === 'Conectado' ? 'online' : '']"></span>{{ connection }}</div>
+      <div class="header-actions">
+        <div v-if="isDevelopment" class="connection"><span :class="['connection-dot', connection === 'Conectado' ? 'online' : '']"></span>{{ connection }}</div>
+        <details class="preferences-menu">
+          <summary aria-label="Abrir preferências">Preferências</summary>
+          <div class="preferences-popover">
+            <p class="preferences-heading">Fundo da página</p>
+            <div class="background-options" aria-label="Escolha uma cor de fundo">
+              <button v-for="option in [{ id: 'cream', label: 'Creme' }, { id: 'sage', label: 'Sálvia' }, { id: 'lavender', label: 'Lavanda' }, { id: 'peach', label: 'Pêssego' }]" :key="option.id" type="button" :class="['background-choice', `background-${option.id}`, { selected: preferences.background === option.id }]" :aria-pressed="preferences.background === option.id" @click="preferences.background = option.id">{{ option.label }}</button>
+            </div>
+            <label class="sound-toggle"><input v-model="preferences.sounds" type="checkbox" /><span>Sons do jogo</span></label>
+            <small class="preferences-note">Suas preferências ficam salvas neste navegador.</small>
+          </div>
+        </details>
+      </div>
     </header>
 
     <section v-if="!room" class="landing">
