@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: colorful
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MAX_CONNECTIONS
+        value: "200"
+      - key: MAX_ROOMS
+        value: "500"
