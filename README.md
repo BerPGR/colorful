@@ -61,5 +61,6 @@ Depois de registrar:
 - O organizador configura de 1 a 3 rodadas; cada jogador escolhe uma cor uma vez por rodada.
 - A partida começa com pelo menos 2 pessoas e todos prontos.
 - Quem escolhe tem 30 segundos; os demais têm 45 segundos para enviar ou ajustar palpites.
-- A pontuação vai de 0 a 100 conforme a distância perceptual entre as cores no espaço OKLab.
+- A cor escolhida aparece por 4 segundos; depois os palpites são feitos de memória. Cada palpite recebe de 0 a 100 pontos conforme a distância perceptual no espaço OKLab.
+- Quem escolheu a cor recebe até 6 pontos extras por etapa se os palpites ficarem abaixo de 40 pontos.
 - Ao fim, o organizador pode devolver todos ao mesmo lobby para outra partida.

@@ -43,7 +43,7 @@ const chooser = computed(() => room.value?.players.find((p) => p.id === room.val
 const isChooser = computed(() => room.value?.currentChooserId === playerId.value)
 const countdown = computed(() => room.value?.deadline ? Math.max(0, Math.ceil((room.value.deadline - now.value) / 1000)) : 0)
 const progress = computed(() => {
-  const duration = room.value?.phase === 'choose' ? 30_000 : room.value?.phase === 'guess' ? 45_000 : 7000
+  const duration = room.value?.phase === 'choose' ? 30_000 : room.value?.phase === 'preview' ? 4_000 : room.value?.phase === 'guess' ? 45_000 : 7000
   return room.value?.deadline ? Math.min(100, Math.max(0, ((room.value.deadline - now.value) / duration) * 100)) : 0
 })
 const sortedPlayers = computed(() => [...(room.value?.players || [])].sort((a, b) => b.score - a.score))
@@ -54,7 +54,7 @@ watch(preferences, (value) => {
 }, { deep: true })
 
 watch(() => room.value?.phase, (phase, previousPhase) => {
-  if (previousPhase === 'choose' && phase === 'guess') playCue('picked')
+  if (previousPhase === 'choose' && phase === 'preview') playCue('picked')
 })
 
 watch(countdown, (seconds) => {

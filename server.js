@@ -119,7 +119,8 @@ const safeRoom = (room, viewerId) => ({
   deadline: room.deadline,
   players: room.players.map(({ id, name, ready, score }) => ({ id, name, ready, score })),
   currentChooserId: room.currentChooserId || null,
-  chooserColor: room.phase === 'guess' || room.phase === 'reveal' ? room.currentColor : null,
+  chooserColor: room.phase === 'preview' || room.phase === 'reveal' ? room.currentColor : null,
+  chooserBonus: room.phase === 'reveal' ? room.lastBonus || 0 : null,
   ownGuess: room.guesses?.[viewerId] || null,
   guesses: room.phase === 'reveal' ? room.players.map((p) => ({ id: p.id, name: p.name, color: room.guesses?.[p.id] ?? null, points: room.lastPoints?.[p.id] ?? null })) : [],
 })
@@ -151,6 +152,12 @@ function startGuessing(room) {
   schedule(room, 45_000, () => reveal(room))
 }
 
+function previewColor(room) {
+  room.phase = 'preview'
+  room.guesses = {}
+  schedule(room, 4_000, () => startGuessing(room))
+}
+
 function removePlayer(room, id) {
   const index = room.players.findIndex((player) => player.id === id)
   if (index === -1) return
@@ -173,6 +180,10 @@ function removePlayer(room, id) {
 
   if (room.phase === 'choose' && wasChooser) {
     room.currentColor = '#808080'
+    previewColor(room)
+    return
+  }
+  if (room.phase === 'preview' && wasChooser) {
     startGuessing(room)
     return
   }
@@ -205,8 +216,9 @@ function reveal(room) {
   room.phase = 'reveal'
   const target = hexToLab(room.currentColor)
   room.lastPoints = {}
-  const roundPoints = []
+  let chooserBonus = 0
   room.players.forEach((player) => {
+    if (player.id === room.currentChooserId) return
     const guess = room.guesses[player.id]
     if (!guess) return
     const lab = hexToLab(guess)
@@ -214,9 +226,12 @@ function reveal(room) {
     const points = Math.round(Math.max(0, 100 * (1 - distance / 0.4)))
     player.score += points
     room.lastPoints[player.id] = points
-    roundPoints.push({ id: player.id, points })
+    if (points < 40) chooserBonus += Math.ceil((40 - points) / 20)
   })
-  room.history.push({ round: room.round, chooserId: room.currentChooserId, color: room.currentColor, guesses: room.players.map((p) => ({ id: p.id, color: room.guesses[p.id] ?? null, points: room.lastPoints[p.id] ?? null })) })
+  room.lastBonus = Math.min(6, chooserBonus)
+  const chooser = playerFor(room, room.currentChooserId)
+  if (chooser) chooser.score += room.lastBonus
+  room.history.push({ round: room.round, chooserId: room.currentChooserId, color: room.currentColor, chooserBonus: room.lastBonus, guesses: room.players.map((p) => ({ id: p.id, color: room.guesses[p.id] ?? null, points: room.lastPoints[p.id] ?? null })) })
   room.deadline = Date.now() + 7000
   publish(room)
   clearTimeout(room.timer)
@@ -242,6 +257,7 @@ function nextStage(room) {
   room.currentColor = null
   room.guesses = {}
   room.lastPoints = {}
+  room.lastBonus = 0
   schedule(room, 30_000, () => {
     if (room.phase !== 'choose') return
     room.currentColor = '#808080'
@@ -281,7 +297,7 @@ wss.on('connection', (ws) => {
       if (rooms.size >= MAX_ROOMS) return send(ws, 'error', { message: 'As salas estão cheias no momento. Tente novamente mais tarde.' })
       let roomCode = code()
       while (rooms.has(roomCode)) roomCode = code()
-      const newRoom = { code: roomCode, hostId: id, players: [{ id, name, ready: true, score: 0 }], rounds: 1, round: 0, stage: 0, phase: 'lobby', stageOrder: [], stageIndex: 0, currentColor: null, guesses: {}, history: [], deadline: null, timer: null }
+      const newRoom = { code: roomCode, hostId: id, players: [{ id, name, ready: true, score: 0 }], rounds: 1, round: 0, stage: 0, phase: 'lobby', stageOrder: [], stageIndex: 0, currentColor: null, guesses: {}, lastBonus: 0, history: [], deadline: null, timer: null }
       rooms.set(roomCode, newRoom)
       socketRooms.set(id, roomCode)
       publish(newRoom)
@@ -314,6 +330,7 @@ wss.on('connection', (ws) => {
       const missing = room.players.find((p) => !p.ready)
       if (missing) return send(ws, 'error', { message: 'Todos precisam estar prontos antes de iniciar.' })
       room.players.forEach((p) => { p.score = 0 })
+      room.lastBonus = 0
       room.round = 1
       room.stageOrder = [...room.players].sort(() => Math.random() - 0.5).map((p) => p.id)
       room.stageIndex = 0
@@ -321,7 +338,7 @@ wss.on('connection', (ws) => {
       room.currentChooserId = room.stageOrder[0]
       room.phase = 'choose'
       schedule(room, 30_000, () => {
-        if (room.phase === 'choose') { room.currentColor = '#808080'; startGuessing(room) }
+        if (room.phase === 'choose') { room.currentColor = '#808080'; previewColor(room) }
       })
     }
     if (msg.type === 'returnLobby' && player.id === room.hostId && room.phase === 'finished') {
@@ -336,6 +353,7 @@ wss.on('connection', (ws) => {
       room.currentColor = null
       room.guesses = {}
       room.lastPoints = {}
+      room.lastBonus = 0
       room.players.forEach((p) => { p.ready = p.id === room.hostId })
       publish(room)
     }
@@ -343,7 +361,7 @@ wss.on('connection', (ws) => {
       const color = /^#[0-9a-f]{6}$/i.test(msg.color) ? msg.color.toUpperCase() : null
       if (!color) return send(ws, 'error', { message: 'Escolha uma cor válida.' })
       room.currentColor = color
-      startGuessing(room)
+      previewColor(room)
     }
     if (msg.type === 'guess' && room.phase === 'guess' && player.id !== room.currentChooserId) {
       const color = /^#[0-9a-f]{6}$/i.test(msg.color) ? msg.color.toUpperCase() : null
