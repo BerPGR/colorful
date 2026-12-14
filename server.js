@@ -155,7 +155,7 @@ function startGuessing(room) {
 function previewColor(room) {
   room.phase = 'preview'
   room.guesses = {}
-  schedule(room, 4_000, () => startGuessing(room))
+  schedule(room, 5_000, () => startGuessing(room))
 }
 
 function removePlayer(room, id) {

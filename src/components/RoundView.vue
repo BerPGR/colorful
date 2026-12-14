@@ -24,7 +24,7 @@ const emit = defineEmits(['submit-color', 'update:chosenColor', 'update:guessCol
         <div v-if="room.phase === 'choose' && isChooser" class="chooser-panel">
           <ColorSelector :model-value="chosenColor" title="Sua cor" description="Escolha qualquer tom — os outros vão tentar chegar o mais perto possível." button-text="Confirmar cor" @update:model-value="emit('update:chosenColor', $event)" @submit="emit('submit-color')" />
         </div>
-        <div v-else-if="room.phase === 'choose'" class="waiting-panel"><div class="waiting-orb"><span></span></div><strong>{{ chooser?.name }} está pensando numa cor</strong><p>A cor aparece por 4 segundos; depois você terá 45 segundos para adivinhar.</p></div>
+        <div v-else-if="room.phase === 'choose'" class="waiting-panel"><div class="waiting-orb"><span></span></div><strong>{{ chooser?.name }} está pensando numa cor</strong><p>A cor aparece por 5 segundos; depois você terá 45 segundos para adivinhar.</p></div>
         <div v-else-if="room.phase === 'preview'" class="preview-panel"><div class="target-swatch-large" :style="{ backgroundColor: room.chooserColor }"></div><strong>{{ isChooser ? 'Os outros jogadores estão memorizando.' : 'Guarde esse tom na memória.' }}</strong><p>A cor vai desaparecer em {{ countdown }} segundos.</p></div>
         <div v-else-if="room.phase === 'guess' && !isChooser" class="guess-columns">
           <div class="target-column"><div class="column-label">COR ESCONDIDA</div><div class="target-swatch-hidden" aria-label="A cor escolhida foi escondida"><span>?</span></div><small>Tente lembrar o tom que apareceu</small></div>
