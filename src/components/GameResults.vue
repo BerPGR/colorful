@@ -13,7 +13,7 @@ const initials = (value) => (value || '?').trim().slice(0, 1).toUpperCase()
         <span class="rank">{{ String(index + 1).padStart(2, '0') }}</span>
         <span class="player-avatar" :class="`avatar-${index % 6}`">{{ initials(player.name) }}</span>
         <strong>{{ player.name }}</strong>
-        <span class="score-total">{{ player.score }} <small>PTS</small></span>
+        <span class="score-total">{{ player.score }} <small>pts</small></span>
       </div>
     </div>
     <button v-if="isHost" class="primary-button back-button" @click="$emit('return-lobby')">Voltar à sala <span>↗</span></button>

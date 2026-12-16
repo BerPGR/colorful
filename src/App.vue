@@ -179,14 +179,14 @@ onBeforeUnmount(() => {
 
     <section v-if="!room" class="landing">
       <div class="intro">
-        <p class="eyebrow"><span class="eyebrow-line"></span> UM JOGO DE INTUIÇÃO E COR</p>
+        <p class="eyebrow"><span class="eyebrow-line"></span> Um jogo de intuição e cor</p>
         <h1>Quão perto<br />você consegue <span class="headline-accent">chegar?</span></h1>
         <p class="lead">Alguém escolhe uma cor. Você tenta encontrá-la.<br />Simples assim — até a pontuação aparecer.</p>
         <div class="color-ribbon" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <div class="feature-row"><span><b>01</b> Escolha uma cor</span><span><b>02</b> Chegue o mais perto</span><span><b>03</b> Some pontos</span></div>
+        <div class="feature-row"><span>Escolha uma cor</span><span>Chegue pertinho</span><span>Some pontos</span></div>
       </div>
       <div class="entry-card">
-        <div class="card-heading"><span class="card-kicker">COMECE A JOGAR</span><span class="card-spark">✳</span></div>
+        <div class="card-heading"><span class="card-kicker">Bora jogar?</span><span class="card-spark">✳</span></div>
         <label class="field-label" for="player-name">Como podemos te chamar?</label>
         <input id="player-name" v-model="name" maxlength="18" placeholder="Seu nome" @keydown.enter="createRoom" />
         <button class="primary-button" :disabled="connection !== 'Conectado'" @click="createRoom">Criar uma sala <span>↗</span></button>
@@ -195,16 +195,16 @@ onBeforeUnmount(() => {
         <p class="card-footnote"><span>✦</span> Até 6 jogadores · partidas de até 3 rodadas</p>
       </div>
       <p v-if="error" class="error-message">{{ error }}</p>
-      <div class="landing-note">SEM CADASTRO <span>·</span> SÓ CHAMAR A GALERA</div>
+      <div class="landing-note">Sem cadastro <span>·</span> só chamar a galera</div>
     </section>
 
     <section v-else class="game-wrap">
-      <div class="game-topline"><button class="text-button" @click="leave">← Sair da sala</button><div class="room-code-label">SALA <button @click="copyCode">{{ room.code }} <span>▣</span></button></div></div>
+      <div class="game-topline"><button class="text-button" @click="leave">← Sair da sala</button><div class="room-code-label">Sala <button @click="copyCode">{{ room.code }} <span>▣</span></button></div></div>
       <RoomLobby v-if="room.phase === 'lobby'" :room="room" :player-id="playerId" :is-host="isHost" :self="self" :error="error" @copy-code="copyCode" @send="send" @start="start" />
       <GameResults v-else-if="room.phase === 'finished'" :players="sortedPlayers" :is-host="isHost" @return-lobby="send('returnLobby')" />
       <RoundView v-else :room="room" :players="sortedPlayers" :is-chooser="isChooser" :chooser="chooser" :countdown="countdown" :progress="progress" :chosen-color="chosenColor" :guess-color="guessColor" @update:chosen-color="chosenColor = $event" @update:guess-color="guessColor = $event" @submit-color="submitColor" />
       <p v-if="error && room.phase !== 'lobby'" class="error-message inside-error">{{ error }}</p>
     </section>
-    <footer class="footer"><span>COLORFUL <b>✳</b></span><span>FEITO PARA JOGAR JUNTO</span></footer>
+    <footer class="footer"><span>Colorful <b>✳</b></span><span>Feito pra jogar junto</span></footer>
   </main>
 </template>
